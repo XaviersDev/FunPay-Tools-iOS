@@ -333,6 +333,33 @@ object R {
     object raw {
         const val funpay_push = 400
     }
+    object font {
+        const val nick_pixel = 500
+        const val nick_round = 501
+        const val nick_hand = 502
+        const val nick_gothic = 503
+        const val nick_wide = 504
+    }
+}
+
+/** android.util.LruCache: небольшой кэш с вытеснением самых старых записей. */
+open class LruCache<K : Any, V : Any>(private val maxSize: Int) {
+    private val map = LinkedHashMap<K, V>()
+    private val lock = Any()
+    fun get(key: K): V? = synchronized(lock) {
+        val v = map.remove(key) ?: return@synchronized null
+        map[key] = v
+        v
+    }
+    fun put(key: K, value: V): V? = synchronized(lock) {
+        val old = map.remove(key)
+        map[key] = value
+        while (map.size > maxSize) map.remove(map.keys.first())
+        old
+    }
+    fun remove(key: K): V? = synchronized(lock) { map.remove(key) }
+    fun evictAll() = synchronized(lock) { map.clear() }
+    fun size(): Int = synchronized(lock) { map.size }
 }
 
 object Log {

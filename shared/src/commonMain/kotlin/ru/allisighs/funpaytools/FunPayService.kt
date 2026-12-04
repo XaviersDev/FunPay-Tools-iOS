@@ -198,12 +198,8 @@ object FunPayService {
                             }
                         } catch (e: Exception) { }
 
-                        if (repository.getSetting("always_online")) {
-                            if (System.currentTimeMillis() - lastOnlinePing > 4 * 60 * 1000L) {
-                                repository.pingOnlineStatus()
-                                lastOnlinePing = System.currentTimeMillis()
-                            }
-                        }
+                        // "Всегда онлайн" держит сам опрос runner выше (getChats), отдельная загрузка
+                        // главной раз в 4 минуты больше не нужна.
                     }
 
                     if (System.currentTimeMillis() - lastCleanup > 24 * 60 * 60 * 1000L) {
@@ -212,7 +208,7 @@ object FunPayService {
                     }
 
                     if (account.isActive) {
-                        if (System.currentTimeMillis() - lastWidgetUpdate > 5 * 60 * 1000L) {
+                        if (System.currentTimeMillis() - lastWidgetUpdate > 15 * 60 * 1000L) {
                             try {
                                 val profile = repository.getSelfProfile()
                                 if (profile != null) {

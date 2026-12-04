@@ -2,7 +2,7 @@ name: Build IPA
 
 on:
   push:
-    branches: [ main ]
+    branches: [ main, 'test/**' ]
   workflow_dispatch:
 
 permissions:
@@ -76,8 +76,16 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           VER=$(/usr/libexec/PlistBuddy -c "Print CFBundleShortVersionString" out/Payload/FunPayTools.app/Info.plist)
-          TAG="ios-v${VER}-build${{ github.run_number }}"
-          gh release create "$TAG" out/FunPayTools.ipa \
-            --title "FunPay Tools iOS ${VER} (build ${{ github.run_number }})" \
-            --notes "Неподписанный .ipa. Установка: Sideloadly / AltStore / ESign / TrollStore (подпишут своим сертификатом)." \
-            --latest
+          if [ "${{ github.ref }}" = "refs/heads/main" ]; then
+            TAG="ios-v${VER}-build${{ github.run_number }}"
+            gh release create "$TAG" out/FunPayTools.ipa \
+              --title "FunPay Tools iOS ${VER} (build ${{ github.run_number }})" \
+              --notes "Неподписанный .ipa. Установка: Sideloadly / AltStore / ESign / TrollStore (подпишут своим сертификатом)." \
+              --latest
+          else
+            # тестовая ветка: пре-релиз, приложение его не видит (проверка обновлений смотрит только latest)
+            TAG="ios-v${VER}-test-build${{ github.run_number }}"
+            gh release create "$TAG" out/FunPayTools.ipa --target "${{ github.sha }}" --prerelease \
+              --title "FunPay Tools iOS ${VER} тест (build ${{ github.run_number }})" \
+              --notes "Тестовая сборка для тестеров. Неподписанный .ipa: Sideloadly / AltStore / ESign / TrollStore."
+          fi

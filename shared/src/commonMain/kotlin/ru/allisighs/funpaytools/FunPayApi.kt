@@ -117,7 +117,8 @@ object ApiFactory {
             .connectTimeout(60, TimeUnit.SECONDS)
             .readTimeout(60, TimeUnit.SECONDS)
             .writeTimeout(60, TimeUnit.SECONDS)
-            .hostnameVerifier { _, _ -> true }
+            // FunPay-Client и один User-Agent для всех запросов к funpay.com
+            .addInterceptor(FpClientHeaders)
             // Актуальные куки (PHPSESSID/golden_seal) для каждого запроса + повтор при 428
             .addInterceptor(FpSessionInterceptor())
             // Set-Cookie с каждого ответа, включая редиректы

@@ -53,6 +53,26 @@ class Bitmap internal constructor(internal val sk: org.jetbrains.skia.Bitmap) {
     fun getPixels(pixels: IntArray, offset: Int, stride: Int, x: Int, y: Int, w: Int, h: Int) {
         for (row in 0 until h) for (col in 0 until w) pixels[offset + row * stride + col] = sk.getColor(x + col, y + row)
     }
+    /** Записать ARGB-пиксели без предумножения прозрачности, как android.graphics.Bitmap.setPixels. */
+    fun setPixels(pixels: IntArray, offset: Int, stride: Int, x: Int, y: Int, w: Int, h: Int) {
+        if (w <= 0 || h <= 0) return
+        val bytes = ByteArray(w * h * 4)
+        var k = 0
+        for (row in 0 until h) for (col in 0 until w) {
+            val c = pixels[offset + row * stride + col]
+            bytes[k++] = (c and 255).toByte()
+            bytes[k++] = ((c shr 8) and 255).toByte()
+            bytes[k++] = ((c shr 16) and 255).toByte()
+            bytes[k++] = ((c ushr 24) and 255).toByte()
+        }
+        val info = ImageInfo(w, h, ColorType.BGRA_8888, ColorAlphaType.UNPREMUL)
+        val tmp = org.jetbrains.skia.Bitmap()
+        tmp.allocPixels(info)
+        tmp.installPixels(info, bytes, w * 4)
+        val img = Image.makeFromBitmap(tmp)
+        val p = org.jetbrains.skia.Paint().also { it.blendMode = BlendMode.SRC }
+        org.jetbrains.skia.Canvas(sk).drawImage(img, x.toFloat(), y.toFloat(), p)
+    }
     fun eraseColor(color: Int) { Canvas(this).drawColor(color) }
 
     fun compress(format: CompressFormat, quality: Int, out: OutputStream): Boolean {
@@ -278,6 +298,14 @@ class Typeface private constructor(internal val sk: org.jetbrains.skia.Typeface?
     }
 }
 
+/** android.graphics.LinearGradient для Paint.shader (имя Shader не занимаем: оно есть в Compose). */
+class LinearGradient(
+    val x0: Float, val y0: Float, val x1: Float, val y1: Float,
+    val colors: IntArray, val positions: FloatArray?, val tile: TileMode
+) {
+    enum class TileMode { CLAMP, REPEAT, MIRROR }
+}
+
 class Paint(flags: Int = 0) {
     enum class Align { LEFT, CENTER, RIGHT }
     enum class Style { FILL, STROKE, FILL_AND_STROKE }
@@ -346,6 +374,16 @@ class Paint(flags: Int = 0) {
         maskFilter?.let { mf ->
             val mode = when (mf.style) { BlurMaskFilter.Blur.NORMAL -> FilterBlurMode.NORMAL; BlurMaskFilter.Blur.SOLID -> FilterBlurMode.SOLID; BlurMaskFilter.Blur.OUTER -> FilterBlurMode.OUTER; BlurMaskFilter.Blur.INNER -> FilterBlurMode.INNER }
             p.maskFilter = MaskFilter.makeBlur(mode, (mf.radius / 2f).coerceAtLeast(0.1f))
+        }
+        (shader as? LinearGradient)?.let { g ->
+            val n = g.colors.size
+            val cols = Array(n) { org.jetbrains.skia.Color4f(g.colors[it]) }
+            val pos = g.positions ?: FloatArray(n) { if (n == 1) 0f else it / (n - 1f) }
+            val grad = org.jetbrains.skia.Gradient(
+                org.jetbrains.skia.Gradient.Colors(cols, pos, org.jetbrains.skia.FilterTileMode.CLAMP, org.jetbrains.skia.ColorSpace.sRGB),
+                org.jetbrains.skia.Gradient.Interpolation()
+            )
+            p.shader = org.jetbrains.skia.Shader.makeLinearGradient(g.x0, g.y0, g.x1, g.y1, grad, null)
         }
         shadow?.let { s ->
             p.imageFilter = ImageFilter.makeDropShadow(s[1], s[2], (s[0] / 2f).coerceAtLeast(0.1f), (s[0] / 2f).coerceAtLeast(0.1f), shadowColor)
