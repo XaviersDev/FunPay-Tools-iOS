@@ -91,13 +91,6 @@ private class HttpSessionDelegate(private val trustAll: Boolean, private val pro
             completionHandler(NSURLSessionAuthChallengeUseCredential, cred)
             return
         }
-        if (trustAll && space.authenticationMethod == NSURLAuthenticationMethodServerTrust) {
-            val trust = space.serverTrust
-            if (trust != null) {
-                completionHandler(NSURLSessionAuthChallengeUseCredential, NSURLCredential.credentialForTrust(trust))
-                return
-            }
-        }
         completionHandler(NSURLSessionAuthChallengePerformDefaultHandling, null)
     }
 }

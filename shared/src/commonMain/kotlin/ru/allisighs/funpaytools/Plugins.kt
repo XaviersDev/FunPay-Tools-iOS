@@ -297,7 +297,7 @@ object PluginEngine {
             try {
                 val snapshot = _plugins.value
                 for (p in snapshot) {
-                    if (p.sourceUrl.isNullOrBlank() || p.hasUpdate) continue
+                    if (p.sourceUrl.isNullOrBlank() || !p.sourceUrl.startsWith("https://") || p.hasUpdate) continue
                     // FIX #1: заменено coroutineContext на currentCoroutineContext()
                     if (!currentCoroutineContext().isActive) break
                     try {
@@ -1400,8 +1400,8 @@ fun UrlPluginInstallDialog(theme: AppTheme, onDismiss: () -> Unit, onInstall: (U
                     OutlinedButton(onClick = onDismiss, modifier = Modifier.weight(1f)) { Text("Отмена", color = ThemeManager.parseColor(theme.textSecondaryColor)) }
                     Button(
                         onClick = {
-                            if (url.isBlank() || !(url.startsWith("http://") || url.startsWith("https://"))) {
-                                errorMsg = "Введите корректную ссылку (http:// или https://)"
+                            if (url.isBlank() || !url.startsWith("https://")) {
+                                errorMsg = "Нужна ссылка https://"
                                 return@Button
                             }
                             isLoading = true

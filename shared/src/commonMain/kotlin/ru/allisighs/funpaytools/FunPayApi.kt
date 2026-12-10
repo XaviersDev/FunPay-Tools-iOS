@@ -47,6 +47,14 @@ class FunPayApi(private val client: OkHttpClient) {
     suspend fun getChatPage(url: String, cookie: String, userAgent: String): Response =
         exec(get(url, mapOf("Cookie" to cookie, "User-Agent" to userAgent)))
 
+    /** Официальный API: аккаунт текущего golden_key (user_id, csrf, баланс, рейтинг, бан). */
+    suspend fun getAccountApi(cookie: String, userAgent: String, accept: String = "application/json"): Response =
+        exec(get("api/account/get", mapOf("Cookie" to cookie, "User-Agent" to userAgent, "Accept" to accept)))
+
+    /** Официальный API: каталог игр и разделов. */
+    suspend fun getCatalogApi(cookie: String, userAgent: String, lang: String = "ru", accept: String = "application/json"): Response =
+        exec(get("api/catalog/get", mapOf("Cookie" to cookie, "User-Agent" to userAgent, "Accept-Language" to lang, "Accept" to accept)))
+
     suspend fun getUserProfile(userId: String, cookie: String, userAgent: String): Response =
         exec(get("users/$userId/", mapOf("Cookie" to cookie, "User-Agent" to userAgent)))
 

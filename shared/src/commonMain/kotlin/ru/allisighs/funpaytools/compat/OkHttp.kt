@@ -529,8 +529,8 @@ class OkHttpClient private constructor(internal val b: Builder) {
         fun addNetworkInterceptor(i: Interceptor) = apply { networkInterceptors.add(i) }
         fun proxy(p: Proxy?) = apply { proxy = p }
         fun proxyAuthenticator(a: Authenticator) = apply { proxyAuth = a }
-        fun hostnameVerifier(v: (String, Any?) -> Boolean) = apply { trustAll = true }
-        fun sslSocketFactory(f: Any?, tm: Any?) = apply { trustAll = true }
+        fun hostnameVerifier(v: (String, Any?) -> Boolean) = apply { }
+        fun sslSocketFactory(f: Any?, tm: Any?) = apply { }
         fun cookieJar(j: CookieJar) = apply { cookieJar = j }
         fun retryOnConnectionFailure(r: Boolean) = apply { retryOnFailure = r }
         fun dispatcher(d: Dispatcher) = this

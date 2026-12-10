@@ -79,6 +79,13 @@ object WidgetManager {
         return SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date(ts))
     }
 
+    /**
+     * Нужны ли данные для виджета. На iOS список установленных виджетов отсюда не узнать,
+     * а фоновый цикл работает только пока открыто приложение, поэтому данные обновляем всегда
+     * (раз в 15 минут, одним лёгким запросом account/get).
+     */
+    fun hasWidgets(context: Context): Boolean = true
+
     fun updateAllWidgets(context: Context) {
         WidgetBridge.publish(context)
     }
